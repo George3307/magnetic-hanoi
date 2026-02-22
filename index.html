@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧲 Magnetic Tower of Hanoi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg: #0a0a1a;
+    --surface: #12122a;
+    --surface2: #1a1a3a;
+    --accent: #00d4ff;
+    --accent2: #ff6b9d;
+    --gold: #ffd700;
+    --text: #e0e0ff;
+    --dim: #6666aa;
+    --north: #ff4466;
+    --south: #4488ff;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  #particles-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    text-align: center;
+    font-size: 2em;
+    background: linear-gradient(135deg, var(--north), var(--accent), var(--south));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 5px;
+    text-shadow: none;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--dim);
+    font-size: 0.85em;
+    margin-bottom: 20px;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .controls label {
+    color: var(--dim);
+    font-size: 0.85em;
+  }
+
+  .controls select, .controls button {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid #333366;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .controls select:hover, .controls button:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(0,212,255,0.3);
+  }
+
+  .controls button.primary {
+    background: linear-gradient(135deg, #1a3a5a, #2a4a6a);
+    border-color: var(--accent);
+  }
+
+  .controls button.solve {
+    background: linear-gradient(135deg, #3a1a5a, #5a2a6a);
+    border-color: var(--accent2);
+  }
+
+  .controls button.solve:hover {
+    box-shadow: 0 0 15px rgba(255,107,157,0.4);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8em;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .stat-value.gold { color: var(--gold); }
+
+  .stat-label {
+    font-size: 0.7em;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .game-area {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid #222244;
+    overflow: hidden;
+    margin-bottom: 15px;
+  }
+
+  .game-area .base {
+    position: absolute;
+    bottom: 40px;
+    left: 5%;
+    width: 90%;
+    height: 6px;
+    background: linear-gradient(90deg, #333, #555, #333);
+    border-radius: 3px;
+  }
+
+  .peg {
+    position: absolute;
+    bottom: 46px;
+    width: 6px;
+    height: 260px;
+    background: linear-gradient(180deg, #666, #444);
+    border-radius: 3px 3px 0 0;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .peg:hover, .peg.highlight {
+    background: linear-gradient(180deg, var(--accent), #446);
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
+  .peg-label {
+    position: absolute;
+    bottom: 15px;
+    font-size: 0.8em;
+    color: var(--dim);
+    text-align: center;
+    width: 80px;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .disk {
+    position: absolute;
+    height: 28px;
+    border-radius: 14px;
+    cursor: grab;
+    transition: left 0.3s ease, bottom 0.3s ease, transform 0.15s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 0.65em;
+    font-weight: 700;
+    z-index: 10;
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+
+  .disk:hover {
+    filter: brightness(1.2);
+  }
+
+  .disk.selected {
+    transform: translateY(-20px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px var(--accent);
+    z-index: 100;
+  }
+
+  .disk.animating {
+    transition: left 0.25s ease-in-out, bottom 0.25s ease-in-out;
+  }
+
+  .disk .pole-indicator {
+    font-size: 0.9em;
+    text-shadow: 0 0 5px currentColor;
+  }
+
+  .disk .pole-n { color: var(--north); }
+  .disk .pole-s { color: var(--south); }
+  .disk .disk-num { 
+    color: rgba(255,255,255,0.7);
+    font-size: 1.1em;
+  }
+
+  .message {
+    text-align: center;
+    min-height: 1.5em;
+    margin-bottom: 10px;
+    font-size: 0.85em;
+    transition: opacity 0.3s;
+  }
+
+  .message.error { color: var(--north); }
+  .message.success { color: var(--gold); }
+  .message.info { color: var(--accent); }
+
+  .rules-toggle {
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .rules-toggle button {
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.75em;
+    text-decoration: underline;
+  }
+
+  .rules {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s;
+    background: var(--surface);
+    border-radius: 12px;
+    margin-top: 10px;
+  }
+
+  .rules.open {
+    max-height: 300px;
+    padding: 15px;
+    border: 1px solid #222244;
+  }
+
+  .rules p {
+    font-size: 0.8em;
+    color: var(--dim);
+    line-height: 1.6;
+    margin-bottom: 5px;
+  }
+
+  .rules em { color: var(--accent); font-style: normal; }
+
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .speed-control input[type="range"] {
+    width: 80px;
+    accent-color: var(--accent);
+  }
+
+  /* celebration */
+  .celebration {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+  }
+
+  .celebration.active { display: block; }
+
+  @keyframes float-up {
+    0% { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+  }
+
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    animation: float-up 3s ease-out forwards;
+  }
+
+  /* easter egg glow */
+  .easter-egg-active h1 {
+    animation: rainbow 2s linear infinite;
+  }
+
+  @keyframes rainbow {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+  }
+
+  .tooltip {
+    position: absolute;
+    background: #222;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.7em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+
+  /* responsive */
+  @media (max-width: 700px) {
+    h1 { font-size: 1.3em; }
+    .game-area { height: 350px; }
+    .peg { height: 200px; }
+    .stat-value { font-size: 1.3em; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+<div id="celebration" class="celebration"></div>
+
+<div class="container">
+  <h1>🧲 MAGNETIC TOWER OF HANOI</h1>
+  <p class="subtitle">Disks flip when moved · Same poles repel · Can you solve it?</p>
+
+  <div class="controls">
+    <label>Disks:
+      <select id="disk-count">
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8" selected>8</option>
+      </select>
+    </label>
+    <button class="primary" onclick="resetGame()">⟳ Reset</button>
+    <button class="solve" onclick="autoSolve()">🤖 Auto Solve</button>
+    <button onclick="stopSolve()" id="stop-btn" style="display:none">⏹ Stop</button>
+    <div class="speed-control">
+      <label style="font-size:0.75em;color:var(--dim)">Speed</label>
+      <input type="range" id="speed" min="1" max="20" value="10">
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="moves-display">0</div>
+      <div class="stat-label">Moves</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value gold" id="optimal-display">—</div>
+      <div class="stat-label">Optimal</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="timer-display" style="color:var(--accent2)">0:00</div>
+      <div class="stat-label">Time</div>
+    </div>
+  </div>
+
+  <div class="message" id="message">&nbsp;</div>
+
+  <div class="game-area" id="game-area">
+    <div class="base"></div>
+  </div>
+
+  <div class="rules-toggle">
+    <button onclick="toggleRules()">📖 Rules & Info</button>
+  </div>
+  <div class="rules" id="rules">
+    <p>🎯 <em>Goal:</em> Move all disks from Source to Destination.</p>
+    <p>🔄 <em>Flip Rule:</em> Every time a disk is moved, it flips (N↔S).</p>
+    <p>🧲 <em>Magnet Rule:</em> Same poles repel — you can't place a disk if its bottom pole matches the top pole of the disk below.</p>
+    <p>📏 <em>Size Rule:</em> A larger disk cannot be placed on a smaller disk.</p>
+    <p>💡 <em>Tip:</em> Click a peg to select the top disk, then click another peg to place it. Or drag!</p>
+    <p>🥚 <em>Easter egg:</em> Try the Konami code... ↑↑↓↓←→←→BA</p>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ─── OPTIMAL MOVE COUNTS (A183118) ───
+const OPTIMAL = [0, 1, 4, 11, 30, 83, 236, 687, 2026];
+
+// ─── DISK COLORS ───
+const DISK_COLORS = [
+  '#ff4466', '#ff8844', '#ffcc22', '#44dd66',
+  '#22ccaa', '#4488ff', '#8844ff', '#dd44aa'
+];
+
+// ─── GAME STATE ───
+let numDisks = 8;
+let pegs = [[], [], []]; // each entry: { size, orient } orient: 0=N-top, 1=S-top
+let moveCount = 0;
+let selectedPeg = -1;
+let solving = false;
+let solveTimer = null;
+let gameTimer = null;
+let startTime = null;
+let timerRunning = false;
+let gameWon = false;
+
+const gameArea = document.getElementById('game-area');
+const msgEl = document.getElementById('message');
+
+// ─── PEG POSITIONS ───
+function pegX(i) {
+  const w = gameArea.clientWidth;
+  return w * (0.2 + i * 0.3);
+}
+
+// ─── INIT ───
+function resetGame() {
+  stopSolve();
+  numDisks = parseInt(document.getElementById('disk-count').value);
+  pegs = [[], [], []];
+  for (let i = numDisks; i >= 1; i--) {
+    pegs[0].push({ size: i, orient: 0 }); // N on top
+  }
+  moveCount = 0;
+  selectedPeg = -1;
+  gameWon = false;
+  updateDisplay();
+  setMessage('', '');
+  document.getElementById('optimal-display').textContent = OPTIMAL[numDisks] || '?';
+  stopTimer();
+  document.getElementById('timer-display').textContent = '0:00';
+  startTime = null;
+}
+
+// ─── TIMER ───
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  startTime = startTime || Date.now();
+  gameTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    document.getElementById('timer-display').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  }, 200);
+}
+
+function stopTimer() {
+  timerRunning = false;
+  if (gameTimer) { clearInterval(gameTimer); gameTimer = null; }
+}
+
+// ─── RENDER ───
+function updateDisplay() {
+  // Remove old disks and pegs
+  gameArea.querySelectorAll('.disk, .peg, .peg-label').forEach(el => el.remove());
+
+  const pegNames = ['SRC', 'AUX', 'DST'];
+
+  // Draw pegs
+  for (let i = 0; i < 3; i++) {
+    const peg = document.createElement('div');
+    peg.className = 'peg' + (selectedPeg === i ? ' highlight' : '');
+    peg.style.left = (pegX(i) - 3) + 'px';
+    peg.dataset.peg = i;
+    peg.onclick = () => handlePegClick(i);
+    gameArea.appendChild(peg);
+
+    const label = document.createElement('div');
+    label.className = 'peg-label';
+    label.style.left = (pegX(i) - 40) + 'px';
+    label.textContent = pegNames[i];
+    gameArea.appendChild(label);
+  }
+
+  // Draw disks
+  const maxW = gameArea.clientWidth * 0.25;
+  const minW = 50;
+
+  for (let p = 0; p < 3; p++) {
+    pegs[p].forEach((disk, idx) => {
+      const el = document.createElement('div');
+      el.className = 'disk';
+      if (selectedPeg === p && idx === pegs[p].length - 1) {
+        el.classList.add('selected');
+      }
+
+      const w = minW + (disk.size / numDisks) * (maxW - minW);
+      const colorIdx = disk.size - 1;
+      const baseColor = DISK_COLORS[colorIdx % DISK_COLORS.length];
+
+      el.style.width = w + 'px';
+      el.style.left = (pegX(p) - w / 2) + 'px';
+      el.style.bottom = (46 + idx * 30) + 'px';
+      el.style.background = `linear-gradient(180deg, ${baseColor}dd, ${baseColor}88)`;
+      el.style.boxShadow = `0 2px 10px ${baseColor}44, inset 0 1px 0 rgba(255,255,255,0.2)`;
+
+      const topPole = disk.orient === 0 ? 'N' : 'S';
+      const botPole = disk.orient === 0 ? 'S' : 'N';
+      const topClass = topPole === 'N' ? 'pole-n' : 'pole-s';
+      const botClass = botPole === 'N' ? 'pole-n' : 'pole-s';
+
+      el.innerHTML = `<span class="pole-indicator ${topClass}">▲${topPole}</span><span class="disk-num">${disk.size}</span><span class="pole-indicator ${botClass}">${botPole}▼</span>`;
+
+      el.dataset.peg = p;
+      el.onclick = (e) => { e.stopPropagation(); handlePegClick(p); };
+
+      // Drag support
+      el.onmousedown = (e) => { if (idx === pegs[p].length - 1) startDrag(e, p); };
+      el.ontouchstart = (e) => { if (idx === pegs[p].length - 1) startDrag(e, p); };
+
+      gameArea.appendChild(el);
+    });
+  }
+
+  document.getElementById('moves-display').textContent = moveCount;
+}
+
+// ─── DRAG ───
+let dragging = false;
+let dragDisk = null;
+let dragFromPeg = -1;
+
+function startDrag(e, peg) {
+  if (solving || gameWon) return;
+  if (pegs[peg].length === 0) return;
+  e.preventDefault();
+  selectedPeg = peg;
+  updateDisplay();
+}
+
+// ─── CLICK HANDLER ───
+function handlePegClick(peg) {
+  if (solving || gameWon) return;
+
+  if (selectedPeg === -1) {
+    // Select
+    if (pegs[peg].length === 0) {
+      setMessage('No disks on this peg!', 'error');
+      return;
+    }
+    selectedPeg = peg;
+    updateDisplay();
+  } else if (selectedPeg === peg) {
+    // Deselect
+    selectedPeg = -1;
+    updateDisplay();
+  } else {
+    // Try to move
+    const result = tryMove(selectedPeg, peg);
+    selectedPeg = -1;
+    if (result.ok) {
+      if (!timerRunning && !gameWon) startTimer();
+      moveCount++;
+      setMessage(`Moved disk ${result.disk} from ${['SRC','AUX','DST'][result.from]} → ${['SRC','AUX','DST'][result.to]}`, 'info');
+      updateDisplay();
+      checkWin();
+    } else {
+      setMessage(result.reason, 'error');
+      updateDisplay();
+    }
+  }
+}
+
+// ─── MOVE LOGIC ───
+function tryMove(from, to) {
+  if (pegs[from].length === 0) return { ok: false, reason: 'No disk to move!' };
+  
+  const disk = pegs[from][pegs[from].length - 1];
+  const newOrient = 1 - disk.orient; // flip
+
+  // Size check
+  if (pegs[to].length > 0) {
+    const topDisk = pegs[to][pegs[to].length - 1];
+    if (disk.size > topDisk.size) {
+      return { ok: false, reason: `🚫 Size rule: Disk ${disk.size} is larger than disk ${topDisk.size}!` };
+    }
+
+    // Magnet check: bottom of incoming (after flip) vs top of existing
+    const incomingBottom = newOrient === 0 ? 'S' : 'N';
+    const existingTop = topDisk.orient === 0 ? 'N' : 'S';
+    if (incomingBottom === existingTop) {
+      return { ok: false, reason: `🧲 Magnet rule: Same poles repel! (${incomingBottom} meets ${existingTop})` };
+    }
+  }
+
+  // Execute move
+  pegs[from].pop();
+  pegs[to].push({ size: disk.size, orient: newOrient });
+  return { ok: true, disk: disk.size, from, to };
+}
+
+// ─── WIN CHECK ───
+function checkWin() {
+  if (pegs[2].length === numDisks) {
+    gameWon = true;
+    stopTimer();
+    const ratio = OPTIMAL[numDisks] ? (moveCount / OPTIMAL[numDisks]).toFixed(2) : '?';
+    if (moveCount === OPTIMAL[numDisks]) {
+      setMessage(`🏆 PERFECT! Solved in ${moveCount} moves — OPTIMAL! 🎉`, 'success');
+    } else {
+      setMessage(`🎉 Solved in ${moveCount} moves! (Optimal: ${OPTIMAL[numDisks]}, ratio: ${ratio}×)`, 'success');
+    }
+    celebrate();
+  }
+}
+
+// ─── BFS SOLVER ───
+function encodeState(pegsState) {
+  // Encode: for each disk (1..n), store peg*2+orient
+  // First, build disk info
+  const diskInfo = new Array(numDisks);
+  for (let p = 0; p < 3; p++) {
+    for (const d of pegsState[p]) {
+      diskInfo[d.size - 1] = p * 2 + d.orient;
+    }
+  }
+  let code = 0;
+  for (let i = numDisks - 1; i >= 0; i--) {
+    code = code * 6 + diskInfo[i];
+  }
+  return code;
+}
+
+function decodeState(code) {
+  const ps = [[], [], []];
+  const diskInfo = [];
+  for (let i = 0; i < numDisks; i++) {
+    diskInfo.push(code % 6);
+    code = Math.floor(code / 6);
+  }
+  // Place disks largest first
+  for (let i = numDisks - 1; i >= 0; i--) {
+    const peg = Math.floor(diskInfo[i] / 2);
+    const orient = diskInfo[i] % 2;
+    ps[peg].push({ size: i + 1, orient });
+  }
+  return ps;
+}
+
+function getTopDisk(pegsState, p) {
+  return pegsState[p].length > 0 ? pegsState[p][pegsState[p].length - 1] : null;
+}
+
+function solveBFS() {
+  const initial = encodeState(pegs);
+  
+  // Goal: all disks on peg 2
+  // We don't know the exact orientations, so we check in the BFS
+  const visited = new Map(); // state -> { parent, move: [from, to] }
+  visited.set(initial, null);
+  
+  let queue = [initial];
+  let found = -1;
+
+  while (queue.length > 0) {
+    const nextQueue = [];
+    for (const state of queue) {
+      const ps = decodeState(state);
+      
+      // Check if all on peg 2
+      if (ps[2].length === numDisks) {
+        found = state;
+        break;
+      }
+
+      // Generate moves
+      for (let from = 0; from < 3; from++) {
+        if (ps[from].length === 0) continue;
+        const disk = ps[from][ps[from].length - 1];
+        const newOrient = 1 - disk.orient;
+
+        for (let to = 0; to < 3; to++) {
+          if (from === to) continue;
+          
+          // Size check
+          const topDest = getTopDisk(ps, to);
+          if (topDest && disk.size > topDest.size) continue;
+          
+          // Magnet check
+          if (topDest) {
+            const inBottom = newOrient === 0 ? 'S' : 'N';
+            const exTop = topDest.orient === 0 ? 'N' : 'S';
+            if (inBottom === exTop) continue;
+          }
+
+          // Create new state
+          const nps = ps.map(p => p.map(d => ({...d})));
+          nps[from].pop();
+          nps[to].push({ size: disk.size, orient: newOrient });
+          const nState = encodeState(nps);
+
+          if (!visited.has(nState)) {
+            visited.set(nState, { parent: state, move: [from, to] });
+            nextQueue.push(nState);
+          }
+        }
+      }
+      if (found !== -1) break;
+    }
+    if (found !== -1) break;
+    queue = nextQueue;
+  }
+
+  if (found === -1) return null;
+
+  // Reconstruct path
+  const moves = [];
+  let cur = found;
+  while (visited.get(cur) !== null) {
+    const { parent, move } = visited.get(cur);
+    moves.unshift(move);
+    cur = parent;
+  }
+  return moves;
+}
+
+// ─── AUTO SOLVE ───
+let solveSteps = null;
+let solveIndex = 0;
+
+async function autoSolve() {
+  if (solving) return;
+  
+  resetGame();
+  setMessage('🧠 Computing optimal solution...', 'info');
+  updateDisplay();
+
+  // Run BFS in a setTimeout to not block UI
+  await new Promise(r => setTimeout(r, 50));
+  
+  const t0 = performance.now();
+  solveSteps = solveBFS();
+  const dt = performance.now() - t0;
+
+  if (!solveSteps) {
+    setMessage('❌ No solution found!', 'error');
+    return;
+  }
+
+  setMessage(`Found ${solveSteps.length}-move solution in ${(dt/1000).toFixed(1)}s. Playing...`, 'info');
+  solving = true;
+  solveIndex = 0;
+  document.getElementById('stop-btn').style.display = '';
+  startTimer();
+  playSolveStep();
+}
+
+function playSolveStep() {
+  if (!solving || solveIndex >= solveSteps.length) {
+    solving = false;
+    document.getElementById('stop-btn').style.display = 'none';
+    if (solveIndex >= solveSteps.length) {
+      moveCount = solveSteps.length;
+      updateDisplay();
+      checkWin();
+    }
+    return;
+  }
+
+  const [from, to] = solveSteps[solveIndex];
+  const result = tryMove(from, to);
+  if (result.ok) {
+    moveCount++;
+    solveIndex++;
+    updateDisplay();
+    const speed = document.getElementById('speed').value;
+    const delay = Math.max(10, 500 - speed * 25);
+    solveTimer = setTimeout(playSolveStep, delay);
+  }
+}
+
+function stopSolve() {
+  solving = false;
+  if (solveTimer) { clearTimeout(solveTimer); solveTimer = null; }
+  document.getElementById('stop-btn').style.display = 'none';
+}
+
+// ─── UI HELPERS ───
+function setMessage(text, cls) {
+  msgEl.textContent = text || '\u00A0';
+  msgEl.className = 'message ' + (cls || '');
+}
+
+function toggleRules() {
+  document.getElementById('rules').classList.toggle('open');
+}
+
+// ─── PARTICLES ───
+const pCanvas = document.getElementById('particles-canvas');
+const pCtx = pCanvas.getContext('2d');
+let particles = [];
+
+function initParticles() {
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+  particles = [];
+  for (let i = 0; i < 40; i++) {
+    particles.push({
+      x: Math.random() * pCanvas.width,
+      y: Math.random() * pCanvas.height,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      r: Math.random() * 2 + 1,
+      color: ['#ff446633', '#4488ff33', '#00d4ff33'][Math.floor(Math.random() * 3)]
+    });
+  }
+}
+
+function drawParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > pCanvas.width) p.vx *= -1;
+    if (p.y < 0 || p.y > pCanvas.height) p.vy *= -1;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    pCtx.fillStyle = p.color;
+    pCtx.fill();
+  }
+  requestAnimationFrame(drawParticles);
+}
+
+// ─── CELEBRATION ───
+function celebrate() {
+  const el = document.getElementById('celebration');
+  el.classList.add('active');
+  el.innerHTML = '';
+  const colors = ['#ff4466', '#4488ff', '#ffd700', '#44dd66', '#ff8844', '#dd44aa', '#00d4ff'];
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDelay = Math.random() * 2 + 's';
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    c.style.width = (5 + Math.random() * 10) + 'px';
+    c.style.height = (5 + Math.random() * 10) + 'px';
+    el.appendChild(c);
+  }
+  setTimeout(() => { el.classList.remove('active'); el.innerHTML = ''; }, 5000);
+}
+
+// ─── KONAMI CODE EASTER EGG ───
+const konamiCode = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let konamiIndex = 0;
+let easterEggActive = false;
+
+document.addEventListener('keydown', (e) => {
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === konamiCode[konamiIndex]) {
+    konamiIndex++;
+    if (konamiIndex === konamiCode.length) {
+      konamiIndex = 0;
+      activateEasterEgg();
+    }
+  } else {
+    konamiIndex = 0;
+  }
+});
+
+function activateEasterEgg() {
+  if (easterEggActive) return;
+  easterEggActive = true;
+  document.body.classList.add('easter-egg-active');
+  setMessage('🌈 RAINBOW MODE ACTIVATED! You found the secret! 🥚', 'success');
+  celebrate();
+  
+  // Make disks spin on hover
+  const style = document.createElement('style');
+  style.textContent = `.disk:hover { animation: spin 0.5s ease; } @keyframes spin { 50% { transform: rotateY(180deg) scale(1.1); } }`;
+  document.head.appendChild(style);
+
+  // Add a fun fact about 2026
+  if (numDisks === 8) {
+    setTimeout(() => {
+      setMessage('💫 Fun fact: 8-disk Magnetic Hanoi needs exactly 2026 moves — the current year! 🎆', 'success');
+    }, 3000);
+  }
+
+  setTimeout(() => {
+    document.body.classList.remove('easter-egg-active');
+    easterEggActive = false;
+  }, 10000);
+}
+
+// ─── RESIZE ───
+window.addEventListener('resize', () => {
+  initParticles();
+  updateDisplay();
+});
+
+// ─── INIT ───
+document.getElementById('disk-count').addEventListener('change', resetGame);
+initParticles();
+drawParticles();
+resetGame();
+
+// Year egg: if 8 disks selected and current year is 2026
+if (new Date().getFullYear() === 2026) {
+  document.querySelector('.subtitle').innerHTML += ' <span style="color:var(--gold)">✨ 2026 = optimal moves for 8 disks!</span>';
+}
+</script>
+</body>
+</html>
